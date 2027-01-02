@@ -1,3 +1,4 @@
+pub mod cover_letter;
 pub mod cv_editor;
 pub mod cv_preview;
 pub mod home;

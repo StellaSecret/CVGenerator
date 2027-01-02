@@ -966,6 +966,7 @@ a:hover { text-decoration: underline; }
 .tailor-layout { display: grid; grid-template-columns: 390px 1fr; gap: 24px; align-items: start; }
 .tailor-input { position: sticky; top: 76px; }
 .jd-textarea { min-height: 340px; }
+.cl-textarea { min-height: 340px; }
 
 .output-placeholder {
   background: var(--bg-card);

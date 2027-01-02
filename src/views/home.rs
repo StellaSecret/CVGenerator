@@ -38,6 +38,9 @@ pub fn Home() -> Element {
     let t_s4t = i18n::tr("home_step4_title", l);
     let t_s4d = i18n::tr("home_step4_desc", l);
     let t_s4b = i18n::tr("home_step4_btn", l);
+    let t_s5t = i18n::tr("home_step5_title", l);
+    let t_s5d = i18n::tr("home_step5_desc", l);
+    let t_s5b = i18n::tr("home_step5_btn", l);
 
     rsx! {
         div { class: "page",
@@ -132,6 +135,13 @@ pub fn Home() -> Element {
                     p { "{t_s4d}" }
                     Link { to: Route::Sync {},
                         button { class: "btn btn-secondary btn-lg", "{t_s4b}" }
+                    }
+                }
+                div { class: "action-card",
+                    h2 { "{t_s5t}" }
+                    p { "{t_s5d}" }
+                    Link { to: Route::CoverLetter {},
+                        button { class: "btn btn-secondary btn-lg", "{t_s5b}" }
                     }
                 }
             }

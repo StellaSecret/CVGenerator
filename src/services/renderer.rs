@@ -427,6 +427,30 @@ const CV_CSS: &str = r#"
   break-before: avoid;
   page-break-before: avoid;
 }
+
+.cv-doc .cl-sender {
+  margin-bottom: 32px;
+  padding-bottom: 18px;
+  border-bottom: 1.5px solid #e2e8f0;
+}
+.cv-doc .cl-name { font-size: 1.6rem; font-weight: 700; color: #0f172a; letter-spacing: -0.4px; }
+.cv-doc .cl-title { font-size: 0.9rem; color: #475569; margin-top: 2px; }
+.cv-doc .cl-contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 8px;
+  font-size: 0.78rem;
+  color: #64748b;
+}
+.cv-doc .cl-contact a { color: #2563eb; text-decoration: none; }
+.cv-doc .cl-contact .contact-item { display: inline-flex; align-items: center; gap: 4px; }
+.cv-doc .cl-date { text-align: right; color: #475569; margin-bottom: 24px; }
+.cv-doc .cl-recipient { line-height: 1.55; margin-bottom: 24px; }
+.cv-doc .cl-recipient-name { font-weight: 600; }
+.cv-doc .cl-subject { font-weight: 700; margin-bottom: 26px; }
+.cv-doc .cl-body p { margin-bottom: 14px; }
+.cv-doc .cl-body p:last-child { margin-bottom: 0; }
 "#;
 
 // ── Shared HTML scaffolding ───────────────────────────────────────────────────
@@ -541,7 +565,7 @@ fn wrap_section(title: &str, mut items: Vec<String>) -> String {
     )
 }
 
-fn render_header(p: &crate::models::PersonalInfo, lang: Lang) -> String {
+fn render_contact_items(p: &crate::models::PersonalInfo) -> String {
     let mut contacts = vec![];
     if !p.email.is_empty() {
         contacts.push(format!(
@@ -593,10 +617,15 @@ fn render_header(p: &crate::models::PersonalInfo, lang: Lang) -> String {
         ));
     }
 
-    let contact_html = if contacts.is_empty() {
+    contacts.join("")
+}
+
+fn render_header(p: &crate::models::PersonalInfo, lang: Lang) -> String {
+    let rendered_contacts = render_contact_items(p);
+    let contact_html = if rendered_contacts.is_empty() {
         String::new()
     } else {
-        format!(r#"<div class="contact">{}</div>"#, contacts.join(""))
+        format!(r#"<div class="contact">{rendered_contacts}</div>"#)
     };
 
     let summary_text = p.summary.get(lang);
@@ -1148,6 +1177,86 @@ pub fn render_tailored_cv(cv: &TailoredCV, job_title: &str, lang: Lang) -> Strin
         format!("{} — Tailored CV", cv.personal.name)
     };
     html_wrap(&title, &body)
+}
+
+pub struct CoverLetterInput<'a> {
+    pub body: &'a str,
+    pub recipient: &'a str,
+    pub company: &'a str,
+    pub subject: &'a str,
+    pub date: &'a str,
+}
+
+pub fn render_cover_letter(cv: &LifetimeCV, input: &CoverLetterInput<'_>, lang: Lang) -> String {
+    let p = &cv.personal;
+    let contact = render_contact_items(p);
+    let contact_html = if contact.is_empty() {
+        String::new()
+    } else {
+        format!(r#"<div class="cl-contact">{contact}</div>"#)
+    };
+    let title_html = if p.title.get(lang).is_empty() {
+        String::new()
+    } else {
+        format!(r#"<div class="cl-title">{}</div>"#, esc(p.title.get(lang)))
+    };
+    let date_html = if input.date.trim().is_empty() {
+        String::new()
+    } else {
+        format!(r#"<div class="cl-date">{}</div>"#, esc(input.date.trim()))
+    };
+    let recipient_line = input.recipient.trim();
+    let company_line = input.company.trim();
+    let recipient_html = if recipient_line.is_empty() && company_line.is_empty() {
+        String::new()
+    } else {
+        let mut lines = Vec::new();
+        if !recipient_line.is_empty() {
+            lines.push(format!(
+                r#"<span class="cl-recipient-name">{recipient_line}</span>"#,
+                recipient_line = esc(recipient_line)
+            ));
+        }
+        if !company_line.is_empty() {
+            lines.push(esc(company_line));
+        }
+        format!(r#"<div class="cl-recipient">{}</div>"#, lines.join("<br>"))
+    };
+    let subject_html = if input.subject.trim().is_empty() {
+        String::new()
+    } else {
+        let label = if lang == Lang::Fr { "Objet" } else { "Subject" };
+        format!(
+            r#"<div class="cl-subject">{label} : {}</div>"#,
+            esc(input.subject.trim())
+        )
+    };
+
+    let body = format!(
+        r#"<div class="cl-sender">
+  <div class="cl-name">{name}</div>
+  {title}
+  {contact}
+</div>
+{date}
+{recipient}
+{subject}
+<div class="cl-body">{text}</div>"#,
+        name = esc(&p.name),
+        title = title_html,
+        contact = contact_html,
+        date = date_html,
+        recipient = recipient_html,
+        subject = subject_html,
+        text = render_rich_text(input.body),
+    );
+
+    let doc_title = if p.name.is_empty() {
+        "Cover Letter".to_string()
+    } else {
+        format!("{} — Cover Letter", p.name)
+    };
+    html_wrap(&doc_title, &body)
 }
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
@@ -2068,5 +2177,47 @@ mod tests {
     #[test]
     fn score_color_red_just_under_amber() {
         assert_eq!(score_color_for(0.29), "#dc2626");
+    }
+
+    #[test]
+    fn render_cover_letter_formats_sender_and_optional_fields() {
+        let mut cv = minimal_cv();
+        cv.personal.email = "jane@example.com".into();
+        let input = CoverLetterInput {
+            body: "Dear Hiring Manager,\n\nI am excited to **apply**.\n\nSincerely,\nJane Smith",
+            recipient: "Hiring Manager",
+            company: "Acme Corp",
+            subject: "Senior Rust Engineer",
+            date: "2 January 2027",
+        };
+        let html = render_cover_letter(&cv, &input, Lang::En);
+        assert!(html.contains("Jane Smith"));
+        assert!(html.contains("jane@example.com"));
+        assert!(html.contains("2 January 2027"));
+        assert!(html.contains("cl-recipient-name\">Hiring Manager"));
+        assert!(html.contains("Acme Corp"));
+        assert!(html.contains("Subject : Senior Rust Engineer"));
+        assert!(html.contains("<p>Dear Hiring Manager,</p>"));
+        assert!(html.contains("I am excited to <strong>apply</strong>."));
+        assert!(html.contains("Sincerely,<br>Jane Smith"));
+        assert!(html.contains("class=\"cv-doc\""));
+    }
+
+    #[test]
+    fn render_cover_letter_omits_optional_fields_and_escapes_html() {
+        let cv = minimal_cv();
+        let input = CoverLetterInput {
+            body: "Hello <Acme> & **team**",
+            recipient: "  ",
+            company: "",
+            subject: "",
+            date: "",
+        };
+        let html = render_cover_letter(&cv, &input, Lang::Fr);
+        assert!(!html.contains("<div class=\"cl-date\""));
+        assert!(!html.contains("<div class=\"cl-recipient\""));
+        assert!(!html.contains("<div class=\"cl-subject\""));
+        assert!(html.contains("Hello &lt;Acme&gt; &amp; <strong>team</strong>"));
+        assert!(!html.contains("class=\"summary\""));
     }
 }

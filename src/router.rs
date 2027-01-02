@@ -3,7 +3,8 @@ use dioxus_router::Routable;
 
 use crate::i18n;
 use crate::views::{
-    cv_editor::CvEditor, cv_preview::CvPreview, home::Home, sync::Sync, tailor::Tailor,
+    cover_letter::CoverLetter, cv_editor::CvEditor, cv_preview::CvPreview, home::Home, sync::Sync,
+    tailor::Tailor,
 };
 
 #[derive(Clone, PartialEq, Routable, Debug)]
@@ -17,6 +18,8 @@ pub enum Route {
     CvPreview {},
     #[route("/tailor")]
     Tailor {},
+    #[route("/cover-letter")]
+    CoverLetter {},
     #[route("/sync")]
     Sync {},
 }
@@ -53,6 +56,8 @@ fn NavLayout() -> Element {
                         { i18n::tr("nav_preview", lang()) } }
                     Link { to: Route::Tailor {},    class: "nav-link", active_class: "nav-link-active",
                         { i18n::tr("nav_tailor", lang()) } }
+                    Link { to: Route::CoverLetter {}, class: "nav-link", active_class: "nav-link-active",
+                        { i18n::tr("nav_cover", lang()) } }
                     Link { to: Route::Sync {},      class: "nav-link", active_class: "nav-link-active",
                         { i18n::tr("nav_sync", lang()) } }
                 }

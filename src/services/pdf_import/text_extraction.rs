@@ -958,7 +958,7 @@ pub(super) fn find_column_split(
 pub(super) fn object_to_f64(obj: &Object) -> Option<f64> {
     match obj {
         Object::Integer(i) => Some(*i as f64),
-        Object::Real(f) => Some(*f as f64),
+        Object::Real(f) => Some(*f),
         _ => None,
     }
 }

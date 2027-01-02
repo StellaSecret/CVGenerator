@@ -16,7 +16,7 @@ test.describe('SPA Navigation', () => {
     await expect(page.locator('header.nav')).toBeVisible();
     await expect(page.locator('.nav-links')).toBeVisible();
     const links = page.locator('.nav-links a');
-    await expect(links).toHaveCount(5);
+    await expect(links).toHaveCount(6);
   });
 
   test('nav links have correct routes', async ({ page }) => {
@@ -25,11 +25,12 @@ test.describe('SPA Navigation', () => {
     await expect(links.nth(1)).toHaveAttribute('href', /cv\/edit/);
     await expect(links.nth(2)).toHaveAttribute('href', /cv\/preview/);
     await expect(links.nth(3)).toHaveAttribute('href', /tailor/);
-    await expect(links.nth(4)).toHaveAttribute('href', /sync/);
+    await expect(links.nth(4)).toHaveAttribute('href', /cover-letter/);
+    await expect(links.nth(5)).toHaveAttribute('href', /sync/);
   });
 
   test('click Sync nav goes to /sync', async ({ page }) => {
-    await page.locator('.nav-links a').nth(4).click();
+    await page.locator('.nav-links a').nth(5).click();
     await expect(page).toHaveURL(/\/sync/);
   });
 
@@ -59,6 +60,12 @@ test.describe('SPA Navigation', () => {
 
   test('/tailor loads', async ({ page }) => {
     await page.goto('/CVGenerator/app/tailor');
+    await page.waitForLoadState('networkidle');
+    await expect(page.locator('h1')).toBeVisible();
+  });
+
+  test('/cover-letter loads', async ({ page }) => {
+    await page.goto('/CVGenerator/app/cover-letter');
     await page.waitForLoadState('networkidle');
     await expect(page.locator('h1')).toBeVisible();
   });
